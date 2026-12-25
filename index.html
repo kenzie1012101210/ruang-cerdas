@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruang Cerdas — Multiplayer</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b1020;--card:#17213a;--card2:#202e4e;--line:#3a4b70;--txt:#f5f7ff;--muted:#aab6d2;--cyan:#65e6df;--blue:#7798ff;--gold:#ffd36e;--green:#54d6a2;--red:#ff8295}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1b2c51 0,#0b1020 50%);color:var(--txt);font:16px/1.45 system-ui,Arial}.wrap{max-width:900px;margin:auto;padding:22px 15px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.logo{font-weight:950;font-size:20px;letter-spacing:.5px}.logo b{color:var(--cyan)}.small{font-size:12px;color:var(--muted)}.card{background:linear-gradient(145deg,#1b2948,#121b31);border:1px solid var(--line);border-radius:20px;padding:22px;margin:13px 0;box-shadow:0 16px 45px #0004}h1{font-size:clamp(30px,7vw,48px);line-height:1.06;margin:10px 0}h2{margin:0 0 12px}p{color:var(--muted)}button,input{font:inherit;border-radius:12px}button{border:0;background:var(--cyan);color:#08252a;padding:13px 16px;font-weight:850;cursor:pointer}button.alt{background:#2a3b62;color:white;border:1px solid #50648e}button:disabled{opacity:.45;cursor:not-allowed}input{width:100%;padding:13px;background:#0c1730;border:1px solid #50648e;color:white;margin:6px 0 12px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}.pill{display:inline-block;padding:5px 10px;border-radius:30px;background:#20385b;color:#a9f3ed;font-size:12px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.topic{display:flex;align-items:center;gap:9px;background:#101b34;border:1px solid var(--line);padding:12px;border-radius:12px}.topic input{width:auto;margin:0}.code{font-size:34px;font-weight:950;letter-spacing:7px;text-align:center;color:var(--gold);padding:8px}.players{display:flex;gap:8px;flex-wrap:wrap}.player{background:#26395f;padding:8px 12px;border-radius:10px}.muted{color:var(--muted)}.question{font-size:clamp(22px,4vw,30px);font-weight:900;margin:20px 0}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answers button{background:#293b63;color:white;border:1px solid #526991;text-align:left;min-height:62px}.answers button.chosen{outline:2px solid var(--cyan);background:#16515b}.answers button:disabled{opacity:1}.bar{height:8px;background:#0a1429;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0}.scoreline{display:flex;justify-content:space-between;background:#101a31;padding:11px 13px;border-radius:10px;margin:7px 0}.notice{font-size:13px;color:#a8e8e3}.error{color:#ff9dad}.good{color:#9ae9bf}
+@media(max-width:560px){.card{padding:17px}.answers{grid-template-columns:1fr}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="logo">RUANG <b>CERDAS</b></div><div class="small">MULTIPLAYER • ONLINE</div></header>
+<section id="home" class="card">
+<span class="pill">QUIZ BATTLE</span><h1>Adu pengetahuan<br><span style="color:var(--cyan)">bareng teman.</span></h1>
+<p>Buat room, bagikan kode, dan main dari HP masing-masing.</p>
+<div class="row"><button id="showHost">Buat Room</button><button class="alt" id="showJoin">Gabung Room</button></div>
+</section>
+<section id="hostPanel" class="card hidden"><h2>Buat room baru</h2><label>Nama kamu</label><input id="hostName" maxlength="18" placeholder="Masukkan nama"><h3>Pilih kategori ronde</h3><div id="topics" class="grid"></div><div class="row" style="margin-top:15px"><button id="createRoom">Buat room</button><button class="alt" data-home>Kembali</button></div></section>
+<section id="joinPanel" class="card hidden"><h2>Gabung room</h2><label>Nama pemain</label><input id="joinName" maxlength="18" placeholder="Masukkan nama"><label>Kode room</label><input id="roomCode" maxlength="6" placeholder="CONTOH: A7K2QX" style="text-transform:uppercase"><div class="row"><button id="joinRoom">Gabung</button><button class="alt" data-home>Kembali</button></div></section>
+<section id="lobby" class="card hidden"><div class="pill">LOBBY ROOM</div><h2>Bagikan kode ini</h2><div id="roomCodeDisplay" class="code"></div><p class="small" style="text-align:center">Minta teman membuka website lalu memasukkan kode di atas.</p><h3>Pemain bergabung</h3><div id="lobbyPlayers" class="players"></div><p id="lobbyTopics" class="muted"></p><div class="row" style="margin-top:18px"><button id="startGame">Mulai permainan</button><button class="alt" id="leaveLobby">Keluar</button></div><p class="notice">Host dapat mulai sendiri atau menunggu pemain lain.</p></section>
+<section id="game" class="card hidden"><div class="topline"><span class="pill" id="roundLabel">RONDE</span><span id="timerLabel" class="pill">20 detik</span></div><div class="bar"><i id="timerBar"></i></div><div class="qmeta"><span id="progressLabel"></span><span id="topicLabel"></span></div><div id="questionText" class="question"></div><div id="answerButtons" class="answers"></div><p id="answerStatus" class="notice"></p><h3>Papan skor</h3><div id="gameScores"></div><div class="row" style="margin-top:16px"><button id="nextQuestion" class="hidden">Soal berikutnya</button></div></section>
+<section id="finished" class="card hidden"><span class="pill">PERTANDINGAN SELESAI</span><h1>Hasil akhir</h1><div id="finalScores"></div><button id="backHome" style="margin-top:15px">Kembali ke beranda</button></section>
+<div id="message" class="small" role="status"></div>
+</div>
+<script>
+const SUPABASE_URL = "https://ussmbgmkvgkzvgwulurr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_FSQtDnF5J4XugKErhjsn_w_x8uNu3E4";
+const $ = id => document.getElementById(id);
+const sections = ["home","hostPanel","joinPanel","lobby","game","finished"];
+let db=null, room=null, me=null, isHost=false, channel=null, selectedQuestions=[], tick=null, currentQuestion=-1, answered=false, questionStart=0;
+const categories = {
+"Geografi Dunia":[
+["Benua terbesar di dunia adalah…",["Afrika","Asia","Eropa","Amerika Selatan"],1],
+["Samudra terluas di dunia adalah…",["Atlantik","Hindia","Pasifik","Arktik"],2],
+["Sungai Nil terkenal berada di benua…",["Asia","Afrika","Eropa","Australia"],1],
+["Ibu kota Jepang adalah…",["Kyoto","Osaka","Tokyo","Nagoya"],2],
+["Gunung tertinggi di dunia adalah…",["K2","Everest","Kilimanjaro","Elbrus"],1],
+["Negara dengan Menara Eiffel adalah…",["Italia","Prancis","Spanyol","Belgia"],1],
+["Gurun Sahara berada di…",["Afrika","Asia","Australia","Amerika"],0],
+["Negara kepulauan terbesar berdasarkan jumlah pulau adalah…",["Indonesia","Islandia","Jepang","Selandia Baru"],0],
+["Ibu kota Australia adalah…",["Sydney","Melbourne","Canberra","Perth"],2],
+["Danau terbesar di dunia berdasarkan luas permukaan adalah…",["Superior","Victoria","Kaspia","Baikal"],2],
+["Benua terkecil adalah…",["Eropa","Australia","Antarktika","Amerika Selatan"],1],
+["Negara yang dijuluki Negeri Matahari Terbit adalah…",["Korea Selatan","Jepang","Thailand","China"],1],
+["Pegunungan Alpen berada di…",["Eropa","Afrika","Asia","Amerika"],0],
+["Ibu kota Thailand adalah…",["Hanoi","Manila","Bangkok","Phnom Penh"],2],
+["Terusan Panama menghubungkan Samudra Atlantik dan…",["Hindia","Pasifik","Arktik","Selatan"],1],
+["Negara dengan wilayah terluas adalah…",["Kanada","China","Rusia","Amerika Serikat"],2],
+["Ibu kota Mesir adalah…",["Kairo","Alexandria","Rabat","Tunis"],0],
+["Pulau terbesar di dunia adalah…",["Madagaskar","Greenland","Borneo","Papua"],1],
+["Gunung Fuji berada di negara…",["China","Jepang","Nepal","Korea"],1],
+["Ibu kota Korea Selatan adalah…",["Busan","Incheon","Seoul","Daegu"],2]],
+"Sejarah & Dunia":[
+["Tembok Besar berada di negara…",["India","China","Jepang","Mongolia"],1],
+["Proklamasi kemerdekaan Indonesia dibacakan pada tahun…",["1942","1945","1949","1950"],1],
+["Mesir Kuno terkenal dengan bangunan…",["Colosseum","Piramida","Taj Mahal","Parthenon"],1],
+["Perang Dunia II berakhir pada tahun…",["1939","1942","1945","1950"],2],
+["Tokoh yang dikenal sebagai Bapak Proklamator Indonesia adalah…",["Soekarno dan Hatta","Sudirman dan Soeharto","Ki Hajar dan Kartini","Diponegoro dan Pattimura"],0],
+["Olimpiade kuno berasal dari…",["Yunani","Romawi","Mesir","Persia"],0],
+["Revolusi Industri pertama bermula di…",["Prancis","Jerman","Inggris","Amerika"],2],
+["Candi Borobudur bercorak agama…",["Hindu","Buddha","Islam","Konghucu"],1],
+["Jalur Sutra dahulu menghubungkan perdagangan Asia dengan…",["Eropa","Antarktika","Australia saja","Kutub Utara"],0],
+["Nelson Mandela dikenal dalam perjuangan melawan…",["Apartheid","Kolonialisme Jepang","Perang Dingin","Perbudakan Romawi"],0],
+["ASEAN didirikan pada tahun…",["1955","1967","1975","1989"],1],
+["Hari Sumpah Pemuda diperingati setiap…",["17 Agustus","1 Juni","28 Oktober","10 November"],2],
+["Patung Liberty merupakan hadiah dari…",["Inggris","Prancis","Italia","Spanyol"],1],
+["Piramida Giza berada di…",["Mesir","Meksiko","Irak","Yunani"],0],
+["Perang Dingin terutama melibatkan Amerika Serikat dan…",["Jepang","Uni Soviet","Jerman","China"],1],
+["Tokoh emansipasi perempuan Indonesia adalah…",["Cut Nyak Dien","R.A. Kartini","Dewi Sartika","Martha Christina"],1],
+["Candi Prambanan merupakan peninggalan bercorak…",["Buddha","Hindu","Islam","Kristen"],1],
+["Pendaratan manusia pertama di Bulan terjadi pada…",["1959","1965","1969","1972"],2],
+["Benua tempat peradaban Romawi berkembang adalah…",["Asia","Eropa","Afrika","Australia"],1],
+["Pahlawan nasional yang memimpin Perang Diponegoro adalah…",["Pangeran Diponegoro","Tuanku Imam Bonjol","Pattimura","Sisingamangaraja"],0]],
+"Sains & Alam":[
+["Planet terbesar di tata surya adalah…",["Bumi","Saturnus","Jupiter","Neptunus"],2],
+["Proses tumbuhan membuat makanan disebut…",["Respirasi","Fotosintesis","Evaporasi","Fermentasi"],1],
+["Rumus kimia air adalah…",["CO2","O2","H2O","NaCl"],2],
+["Organ tubuh yang memompa darah adalah…",["Paru-paru","Hati","Jantung","Ginjal"],2],
+["Kecepatan cahaya paling besar di…",["Air","Kaca","Ruang hampa","Minyak"],2],
+["Hewan mamalia yang bisa terbang adalah…",["Elang","Kelelawar","Penguin","Ayam"],1],
+["Gas terbanyak di atmosfer Bumi adalah…",["Oksigen","Nitrogen","Karbon dioksida","Hidrogen"],1],
+["Satuan gaya dalam SI adalah…",["Joule","Watt","Newton","Pascal"],2],
+["Pusat tata surya adalah…",["Bumi","Bulan","Matahari","Jupiter"],2],
+["Bagian sel yang mengatur kegiatan sel adalah…",["Membran","Inti sel","Sitoplasma","Dinding sel"],1],
+["Hewan yang mengalami metamorfosis sempurna adalah…",["Kucing","Kupu-kupu","Ayam","Kadal"],1],
+["Logam yang cair pada suhu ruang adalah…",["Besi","Emas","Raksa","Aluminium"],2],
+["Vitamin yang dibentuk tubuh dengan bantuan sinar matahari adalah…",["A","B12","C","D"],3],
+["Alat untuk mengukur suhu adalah…",["Barometer","Termometer","Higrometer","Amperemeter"],1],
+["Planet yang dikenal sebagai Planet Merah adalah…",["Venus","Mars","Merkurius","Uranus"],1],
+["Bagian tumbuhan yang menyerap air dari tanah adalah…",["Daun","Batang","Akar","Bunga"],2],
+["Perubahan wujud cair menjadi gas disebut…",["Membeku","Menguap","Mengembun","Menyublim"],1],
+["Darah merah membawa oksigen dengan bantuan…",["Hemoglobin","Insulin","Enzim amilase","Plasma saja"],0],
+["Hewan terbesar di dunia adalah…",["Gajah Afrika","Paus biru","Jerapah","Hiu putih"],1],
+["Satuan energi adalah…",["Joule","Newton","Meter","Ampere"],0]],
+"Indonesia & Umum":[
+["Lambang negara Indonesia adalah…",["Harimau","Garuda Pancasila","Rajawali","Komodo"],1],
+["Mata uang Jepang adalah…",["Won","Yuan","Yen","Baht"],2],
+["Alat musik angklung berasal dari…",["Jawa Barat","Bali","Sumatra Barat","Papua"],0],
+["Hari lahir Pancasila diperingati pada…",["1 Juni","17 Agustus","20 Mei","10 November"],0],
+["Hewan komodo berasal dari…",["Sulawesi","Nusa Tenggara Timur","Kalimantan","Sumatra"],1],
+["Olahraga dengan istilah 'love' menggunakan skor adalah…",["Basket","Tenis","Sepak bola","Voli"],1],
+["Jumlah pemain inti sepak bola dalam satu tim adalah…",["5","6","11","12"],2],
+["Warna pada bendera Indonesia adalah…",["Merah putih","Merah biru","Putih hijau","Biru putih"],0],
+["Bahasa resmi Brasil adalah…",["Spanyol","Portugis","Inggris","Prancis"],1],
+["Alat untuk melihat benda sangat kecil adalah…",["Teleskop","Mikroskop","Periskop","Binokular"],1],
+["Ibu kota Provinsi Jawa Barat adalah…",["Bogor","Bandung","Bekasi","Cirebon"],1],
+["Catur dimainkan oleh…",["Dua pemain","Tiga pemain","Empat pemain","Lima pemain"],0],
+["Batik diakui UNESCO sebagai warisan budaya pada tahun…",["2005","2009","2012","2015"],1],
+["Sistem operasi ponsel buatan Google adalah…",["iOS","Android","Windows","HarmonyOS"],1],
+["Hewan yang menjadi ikon Australia adalah…",["Panda","Kanguru","Singa","Zebra"],1],
+["Cabang olahraga yang menggunakan shuttlecock adalah…",["Tenis meja","Badminton","Squash","Golf"],1],
+["Satuan frekuensi adalah…",["Volt","Hertz","Watt","Ohm"],1],
+["Tari Kecak berasal dari…",["Bali","Aceh","Jawa Timur","Maluku"],0],
+["Negara yang terkenal dengan pizza adalah…",["Italia","Turki","Meksiko","India"],0],
+["Jumlah sila dalam Pancasila adalah…",["3","4","5","6"],2]]
+};
+const topicNames=Object.keys(categories);
+function show(id){sections.forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+function msg(t,err=false){$("message").textContent=t;$("message").className=err?"small error":"small good";}
+function init(){
+ if(!window.supabase){msg("Gagal memuat pustaka koneksi. Periksa internet lalu muat ulang.",true);return;}
+ if(SUPABASE_URL.includes("PASTE_")||SUPABASE_ANON_KEY.includes("PASTE_")){msg("Website belum dikonfigurasi. Isi Project URL dan Publishable Key di file index.html.",true);return;}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ topicNames.forEach((n,i)=>{let label=document.createElement("label");label.className="topic";label.innerHTML=`<input type="checkbox" value="${n}" ${i===0?"checked":""}> <span>${["🌍","🏛️","🔬","🇮🇩"][i]} ${n}</span>`;$("topics").appendChild(label);});
+}
+$("showHost").onclick=()=>show("hostPanel");$("showJoin").onclick=()=>show("joinPanel");document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+async function create(){
+ const name=$("hostName").value.trim();const topics=[...document.querySelectorAll("#topics input:checked")].map(x=>x.value);
+ if(!name||!topics.length){msg("Masukkan nama dan pilih minimal satu kategori.",true);return;}
+ const c=code();let {data:r,error}=await db.from("rooms").insert({code:c,host_name:name,status:"waiting",selected_topics:topics,current_question:0}).select().single();
+ if(error){msg("Gagal membuat room: "+error.message,true);return;}
+ let {data:p,error:pe}=await db.from("players").insert({room_id:r.id,name,score:0,progress:0,is_host:true}).select().single();
+ if(pe){msg("Room dibuat, tetapi pemain gagal masuk: "+pe.message,true);return;}
+ room=r;me=p;isHost=true;await enterRoom();
+}
+async function join(){
+ const name=$("joinName").value.trim(),c=$("roomCode").value.trim().toUpperCase();
+ if(!name||!c){msg("Isi nama dan kode room.",true);return;}
+ let {data:r,error}=await db.from("rooms").select("*").eq("code",c).maybeSingle();
+ if(error||!r){msg("Room tidak ditemukan. Periksa kode room.",true);return;}
+ if(r.status!=="waiting"){msg("Permainan sudah dimulai. Minta host membuat room baru.",true);return;}
+ let {data:p,error:pe}=await db.from("players").insert({room_id:r.id,name,score:0,progress:0,is_host:false}).select().single();
+ if(pe){msg("Gagal bergabung: "+pe.message,true);return;}
+ room=r;me=p;isHost=false;await enterRoom();
+}
+async function enterRoom(){
+ $("roomCodeDisplay").textContent=room.code;
+ channel=db.channel("room-"+room.id).on("postgres_changes",{event:"*",schema:"public",table:"rooms",filter:"id=eq."+room.id},payload=>{if(payload.new){room=payload.new;syncRoom();}})
+ .on("postgres_changes",{event:"*",schema:"public",table:"players",filter:"room_id=eq."+room.id},()=>refreshPlayers())
+ .on("postgres_changes",{event:"*",schema:"public",table:"answers",filter:"room_id=eq."+room.id},()=>refreshScores())
+ .subscribe();
+ await refreshPlayers();await refreshScores();syncRoom();show(room.status==="playing"?"game":"lobby");
+}
+async function refreshPlayers(){if(!room)return;let {data}=await db.from("players").select("*").eq("room_id",room.id).order("joined_at");$("lobbyPlayers").innerHTML=(data||[]).map(p=>`<span class="player">${esc(p.name)}${p.is_host?" 👑":""}</span>`).join("");}
+async function refreshScores(){if(!room)return;let {data}=await db.from("players").select("*").eq("room_id",room.id).order("score",{ascending:false});let html=(data||[]).map((p,i)=>`<div class="scoreline"><span>${i+1}. ${esc(p.name)} ${p.id===me?.id?"(Kamu)":""}</span><b>${p.score} poin</b></div>`).join("");$("gameScores").innerHTML=html;$("finalScores").innerHTML=html;}
+function syncRoom(){if(!room)return;$("roomCodeDisplay").textContent=room.code;$("lobbyTopics").textContent="Kategori: "+(room.selected_topics||[]).join(" • ");if(room.status==="playing"){show("game");renderQuestion();}else if(room.status==="finished"){show("finished");refreshScores();}else{show("lobby");$("startGame").classList.toggle("hidden",!isHost);}}
+function makeQuestions(){let arr=[];(room.selected_topics||[]).forEach(topic=>{let qs=[...categories[topic]].sort(()=>Math.random()-.5).slice(0,20);qs.forEach(q=>arr.push({topic,q:q[0],opts:q[1],correct:q[2]}));});return arr;}
+function questionsForRoom(){let arr=[];(room.selected_topics||[]).forEach(topic=>categories[topic].forEach((q,i)=>arr.push({topic,q:q[0],opts:q[1],correct:q[2]})));return arr;}
+function getQ(){let all=questionsForRoom();return all[room.current_question]||null;}
+let localQuestions=[];
+async function start(){if(!isHost)return;localQuestions=makeQuestions();/* Keep the same question order on every device by using the fixed bank order. */let {error}=await db.from("rooms").update({status:"playing",current_question:0,question_started_at:new Date().toISOString()}).eq("id",room.id);if(error)msg(error.message,true);}
+function renderQuestion(){
+ if(!room||room.status!=="playing")return;
+ const q=getQ();if(!q){if(isHost)db.from("rooms").update({status:"finished"}).eq("id",room.id);return;}
+ currentQuestion=room.current_question;answered=false;
+ $("roundLabel").textContent="RONDE "+(Math.floor(currentQuestion/20)+1);
+ $("progressLabel").textContent=`Soal ${currentQuestion+1} / ${room.selected_topics.length*20}`;
+ $("topicLabel").textContent=q.topic;$("questionText").textContent=q.q;$("answerStatus").textContent="";
+ $("answerButtons").innerHTML="";
+ q.opts.forEach((opt,i)=>{let b=document.createElement("button");b.textContent=String.fromCharCode(65+i)+". "+opt;b.onclick=()=>submitAnswer(i,b);$("answerButtons").appendChild(b);});
+ $("nextQuestion").classList.add("hidden");
+ startTimer();
+}
+function startTimer(){
+ clearInterval(tick);let startAt=room.question_started_at?new Date(room.question_started_at).getTime():Date.now();
+ tick=setInterval(()=>{let left=Math.max(0,20-(Date.now()-startAt)/1000);$("timerLabel").textContent=Math.ceil(left)+" detik";$("timerBar").style.width=(left/20*100)+"%";if(left<=0){clearInterval(tick);if(!answered){answered=true;$("answerStatus").textContent="Waktu habis.";[...$("answerButtons").children].forEach(b=>b.disabled=true);}if(isHost)$("nextQuestion").classList.remove("hidden");}},150);
+}
+async function submitAnswer(choice,btn){
+ if(answered)return;answered=true;clearInterval(tick);[...$("answerButtons").children].forEach(b=>b.disabled=true);btn.classList.add("chosen");
+ const q=getQ(),correct=choice===q.correct,elapsed=(Date.now()-new Date(room.question_started_at||Date.now()).getTime())/1000;
+ const points=correct?100+Math.max(0,Math.floor((20-elapsed)*5)):0;
+ let {error}=await db.from("answers").insert({room_id:room.id,player_id:me.id,question_index:currentQuestion,choice_index:choice});
+ if(error){$("answerStatus").textContent="Jawaban gagal tersimpan: "+error.message;return;}
+ if(points>0)await db.from("players").update({score:(me.score||0)+points,progress:currentQuestion+1}).eq("id",me.id);
+ else await db.from("players").update({progress:currentQuestion+1}).eq("id",me.id);
+ me.score=(me.score||0)+points;
+ $("answerStatus").textContent=correct?`Benar! +${points} poin`:"Belum tepat. Jawaban tersimpan.";
+ if(isHost)$("nextQuestion").classList.remove("hidden");
+ await refreshScores();
+}
+$("nextQuestion").onclick=async()=>{
+ if(!isHost)return;
+ const next=room.current_question+1;
+ if(next>=room.selected_topics.length*20){await db.from("rooms").update({status:"finished"}).eq("id",room.id);}
+ else{await db.from("rooms").update({current_question:next,question_started_at:new Date().toISOString()}).eq("id",room.id);}
+};
+$("createRoom").onclick=()=>create();$("joinRoom").onclick=()=>join();
+$("startGame").onclick=()=>start();$("leaveLobby").onclick=()=>location.reload();$("backHome").onclick=()=>location.reload();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+init();
+</script></body></html>
